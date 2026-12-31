@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tüm ikonların otomatik olarak Liquid Glass içine alınması için -->
+    <iconback img1="liquid_glass_back" />
+    <iconmask img1="liquid_glass_mask" />
+    <iconupon img1="liquid_glass_upon" />
+    <scale factor="0.72" />
+</resources>
