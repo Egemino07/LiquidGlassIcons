@@ -5,16 +5,67 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Generate Liquid Glass PNG Layers
+        run: |
+          pip install pillow
+          python3 - <<'EOF'
+          import os
+          from PIL import Image, ImageDraw, ImageFilter
+
+          OUTPUT_DIR = "app/src/main/res/drawable-nodpi"
+          SIZE = 512
+          PADDING = 20
+          RADIUS = 120
+          BOX = [PADDING, PADDING, SIZE - PADDING, SIZE - PADDING]
+
+          os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+          # 1. Arka Plan Cam Tabanı (iconback)
+          back = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+          ImageDraw.Draw(back).rounded_rectangle(BOX, radius=RADIUS, fill=(255, 255, 255, 45))
+          back.save(f"{OUTPUT_DIR}/liquid_glass_back.png", "PNG")
+
+          # 2. İkon Maskesi (iconmask)
+          mask = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+          ImageDraw.Draw(mask).rounded_rectangle(BOX, radius=RADIUS, fill=(0, 0, 0, 255))
+          mask.save(f"{OUTPUT_DIR}/liquid_glass_mask.png", "PNG")
+
+          # 3. Üst Cam Parlama ve İnce Kenarlık (iconupon)
+          upon = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+
+          highlight = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+          hl_box = [PADDING + 15, PADDING + 10, SIZE - PADDING - 15, SIZE // 2]
+          ImageDraw.Draw(highlight).rounded_rectangle(hl_box, radius=int(RADIUS / 1.2), fill=(255, 255, 255, 80))
+          highlight = highlight.filter(ImageFilter.GaussianBlur(radius=22))
+
+          border = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+          ImageDraw.Draw(border).rounded_rectangle(BOX, radius=RADIUS, outline=(255, 255, 255, 185), width=6)
+
+          upon = Image.alpha_composite(upon, highlight)
+          upon = Image.alpha_composite(upon, border)
+          upon.save(f"{OUTPUT_DIR}/liquid_glass_upon.png", "PNG")
+          print("Liquid Glass PNG katmanları başarıyla üretildi!")
+          EOF
+
       - uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+
       - name: Build Debug APK
         run: gradle assembleDebug
+
       - uses: actions/upload-artifact@v4
         with:
           name: liquid-glass-apk
